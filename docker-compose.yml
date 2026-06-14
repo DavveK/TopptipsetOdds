@@ -1,0 +1,24 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sportuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sportpass}
+      POSTGRES_DB: ${POSTGRES_DB:-sportdb}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sportuser}:${POSTGRES_PASSWORD:-sportpass}@db:5432/${POSTGRES_DB:-sportdb}
+      API_BASE_URL: ${API_BASE_URL}
+
+volumes:
+  postgres_data:

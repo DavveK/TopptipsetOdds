@@ -1,0 +1,11 @@
+# Hemligheter – ALDRIG till GitHub
+.env
+
+# Python-miljö och cache (återskapas automatiskt)
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Lokala verktygsinställningar
+.claude/

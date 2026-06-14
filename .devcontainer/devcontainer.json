@@ -1,0 +1,17 @@
+{
+  "name": "Projekt1 Dev Container",
+  "dockerComposeFile": [
+    "../docker-compose.yml",
+    "docker-compose.yml"
+  ],
+  "service": "app",
+  "workspaceFolder": "/workspace",
+  "remoteUser": "vscode",
+  "containerEnv": {
+    "DATABASE_URL": "postgresql://sportuser:sportpass@db:5432/sportdb"
+  },
+  "postCreateCommand": "pip install -r requirements.txt",
+  "settings": {
+    "terminal.integrated.defaultProfile.linux": "bash"
+  }
+}

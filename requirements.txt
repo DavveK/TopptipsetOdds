@@ -1,0 +1,8 @@
+httpx==0.27.0
+sqlalchemy
+psycopg2-binary
+apscheduler==3.10.4
+python-dotenv==1.0.1
+pytest==8.2.0
+pytest-asyncio==0.23.6
+pandas
