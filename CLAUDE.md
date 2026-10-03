@@ -12,7 +12,8 @@ Datainsamlare för Svenska Spel Topptipset. Hämtar spelomgångar från Svenska 
 | `ingest_service.py` | Parsar API-svar och sparar till DB (`kör_insamling()`) |
 | `database.py` | SQLAlchemy engine, SessionLocal, `init_db()`, `migrera_db()` |
 | `models.py` | ORM-modeller: `draws` och `draw_events` |
-| `export.py` | Exporterar båda tabellerna till CSV via pandas |
+| `export.py` | Exporterar matcher, draws och draw_events till CSV och Excel i `data/` (körs automatiskt efter varje insamling) |
+| `analys/topptipset_analys.ipynb` | Jupyter-notebook som analyserar `data/matcher.csv` (odds mot Svenska folket) |
 | `config.py` | Läser miljövariabler från `.env` |
 
 ## Databastabeller
@@ -50,6 +51,9 @@ python -c "from ingest_service import kör_insamling; kör_insamling()"
 
 # Exportera till CSV
 python export.py
+
+# Analys i JupyterLab (installera först: pip install -r requirements-analys.txt)
+./starta_jupyter.sh
 
 # Visa schemalagda jobb
 python test.py

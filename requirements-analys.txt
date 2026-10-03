@@ -1,0 +1,5 @@
+# Analysverktyg - installeras bara i venv, inte i Docker-imagen
+# pip install -r requirements-analys.txt
+-r requirements.txt
+jupyterlab==4.6.4
+matplotlib==3.11.2
