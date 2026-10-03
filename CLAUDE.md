@@ -15,6 +15,7 @@ Datainsamlare för Svenska Spel Topptipset. Hämtar spelomgångar från Svenska 
 | `models.py` | ORM-modeller: `draws` och `draw_events` |
 | `export.py` | Exporterar matcher, draws och draw_events till CSV och Excel i `data/` (körs automatiskt efter varje insamling) |
 | `analys/topptipset_analys.ipynb` | Jupyter-notebook som analyserar `data/matcher.csv` (odds mot Svenska folket) |
+| `analys/rader.py` + `analys/formeltest.ipynb` | Bygger system av de N högst rankade tecknen enligt en formel (t.ex. `sannolikhet + värde`) och backtestar mot historiska resultat |
 | `config.py` | Läser miljövariabler från `.env` |
 
 ## Databastabeller
