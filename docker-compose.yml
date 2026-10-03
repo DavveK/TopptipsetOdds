@@ -19,6 +19,9 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-sportuser}:${POSTGRES_PASSWORD:-sportpass}@db:5432/${POSTGRES_DB:-sportdb}
       API_BASE_URL: ${API_BASE_URL}
+    volumes:
+      # Loggfilerna sparas på värddatorn i ./logs och överlever omstarter
+      - ./logs:/app/logs
 
 volumes:
   postgres_data:

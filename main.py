@@ -1,5 +1,6 @@
 # Startpunkt för applikationen - initierar databasen och startar APScheduler
 import logging
+import os
 from datetime import datetime, timedelta, timezone
 
 from apscheduler.schedulers.blocking import BlockingScheduler
@@ -8,11 +9,24 @@ from apscheduler.triggers.date import DateTrigger
 from database import init_db, migrera_db
 from fetch_service import hamta_omgangar
 from ingest_service import kör_insamling
+from logging.handlers import RotatingFileHandler
 
-# Konfigurera loggning
+# Konfigurera loggning - till terminalen och till logs/app.log
+# (roteras vid 5 MB, de 10 senaste filerna sparas)
+loggmapp = "logs"
+os.makedirs(loggmapp, exist_ok=True)
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    handlers=[
+        logging.StreamHandler(),
+        RotatingFileHandler(
+            os.path.join(loggmapp, "app.log"),
+            maxBytes=5 * 1024 * 1024,
+            backupCount=10,
+            encoding="utf-8",
+        ),
+    ],
 )
 logger = logging.getLogger(__name__)
 

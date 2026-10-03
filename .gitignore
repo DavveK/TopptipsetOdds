@@ -9,3 +9,6 @@ __pycache__/
 
 # Lokala verktygsinställningar
 .claude/
+
+# Loggfiler
+logs/
