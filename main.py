@@ -10,6 +10,7 @@ from database import init_db, migrera_db
 from export import exportera
 from fetch_service import hamta_omgangar
 from ingest_service import kör_insamling
+from resultat_service import hamta_och_spara_resultat
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -36,14 +37,25 @@ logger = logging.getLogger(__name__)
 EXPORTMAPP = Path("data")
 
 
-def insamling_med_export() -> None:
-    """Kör insamlingen och exporterar sedan databasen till CSV och Excel."""
-    kör_insamling()
+def exportera_säkert() -> None:
+    """Exporterar databasen till CSV och Excel utan att kasta undantag."""
     try:
         exportera(EXPORTMAPP)
     except Exception as fel:
         # En misslyckad export får inte stoppa schemaläggningen
         logger.error("Fel vid export till fil: %s", fel)
+
+
+def insamling_med_export() -> None:
+    """Kör insamlingen och exporterar sedan databasen till CSV och Excel."""
+    kör_insamling()
+    exportera_säkert()
+
+
+def resultat_med_export() -> None:
+    """Hämtar resultat för avslutade omgångar och exporterar om något nytt sparades."""
+    if hamta_och_spara_resultat() > 0:
+        exportera_säkert()
 
 
 def schemalägg_omgångar(scheduler: BlockingScheduler) -> None:
@@ -143,6 +155,16 @@ def main() -> None:
         minute=0,
         id="daglig_omsökning",
         name="Daglig omsökning efter nya omgångar",
+    )
+
+    # Resultathämtning varje timme, första gången direkt vid start
+    scheduler.add_job(
+        func=resultat_med_export,
+        trigger="interval",
+        hours=1,
+        next_run_time=datetime.now(tz=timezone.utc),
+        id="resultathämtning",
+        name="Hämtning av resultat för avslutade omgångar",
     )
 
     logger.info("Scheduler startad. Väntar på schemalagda jobb...")

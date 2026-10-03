@@ -157,6 +157,10 @@ def test_kör_insamling_sparar_till_databas(in_memory_session, monkeypatch):
     assert len(events) == 1
     assert events[0].event_description == "Hammarby - Mjällby"
 
+    # Oddsinsamlingen ska sätta tiden då oddsen hämtades
+    assert draws[0].odds_fetched_at is not None
+    assert events[0].odds_fetched_at is not None
+
 
 def test_kör_insamling_hanterar_api_fel(monkeypatch, capsys):
     """Verifierar att kör_insamling hanterar API-fel utan att krascha."""

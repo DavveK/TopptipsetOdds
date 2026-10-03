@@ -32,6 +32,17 @@ class Draw(Base):
     # Omsättning för omgången
     current_net_sale: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
+    # Tidpunkt då omgången senast hämtades av oddsinsamlingen
+    # (sätts bara av ingest_service, till skillnad från updated_at)
+    odds_fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    # Resultat: antal vinnare och utdelning för högsta vinstgruppen (8 rätt)
+    winners: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    payout: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+
+    # Tidpunkt då komplett resultat hämtades - None betyder att resultat saknas
+    result_fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
     # Tidpunkt då posten senast uppdaterades i databasen
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(tz=timezone.utc), onupdate=lambda: datetime.now(tz=timezone.utc)
@@ -103,6 +114,15 @@ class DrawEvent(Base):
     svenska_folket_one: Mapped[int | None] = mapped_column(Integer, nullable=True)
     svenska_folket_x: Mapped[int | None] = mapped_column(Integer, nullable=True)
     svenska_folket_two: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    # Tidpunkt då odds och Svenska folket senast hämtades
+    # (sätts bara av ingest_service, till skillnad från updated_at)
+    odds_fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    # Resultat: rätt tecken ("1", "X" eller "2") och slutresultat
+    outcome: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    score_home: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    score_away: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     # Tidpunkt då posten senast uppdaterades
     updated_at: Mapped[datetime] = mapped_column(

@@ -8,8 +8,9 @@ Datainsamlare för Svenska Spel Topptipset. Hämtar spelomgångar från Svenska 
 | Fil | Ansvar |
 |-----|--------|
 | `main.py` | Startpunkt — initierar DB och startar APScheduler |
-| `fetch_service.py` | Hämtar omgångar från Svenska Spel API (`hamta_omgangar()`) |
+| `fetch_service.py` | Hämtar omgångar och resultat från Svenska Spel API (`hamta_omgangar()`, `hamta_resultat()`) |
 | `ingest_service.py` | Parsar API-svar och sparar till DB (`kör_insamling()`) |
+| `resultat_service.py` | Hämtar matchresultat för avslutade omgångar (`hamta_och_spara_resultat()`) |
 | `database.py` | SQLAlchemy engine, SessionLocal, `init_db()`, `migrera_db()` |
 | `models.py` | ORM-modeller: `draws` och `draw_events` |
 | `export.py` | Exporterar matcher, draws och draw_events till CSV och Excel i `data/` (körs automatiskt efter varje insamling) |
@@ -17,15 +18,18 @@ Datainsamlare för Svenska Spel Topptipset. Hämtar spelomgångar från Svenska 
 | `config.py` | Läser miljövariabler från `.env` |
 
 ## Databastabeller
-- `draws` — en rad per spelomgång (omgångsnummer, spelstopp, omsättning m.m.). Unik constraint: `draw_number`.
-- `draw_events` — en rad per match inom en omgång (lag, odds, Svenska folket m.m.). Unika constraints: `(draw_id, event_number)` och `(draw_id, match_id)` (partiellt, WHERE match_id IS NOT NULL). Samma match kan förekomma i flera omgångar men aldrig två gånger i samma omgång.
+- `draws` — en rad per spelomgång (omgångsnummer, spelstopp, omsättning, antal vinnare och utdelning m.m.). `result_fetched_at` är NULL tills komplett resultat hämtats. Unik constraint: `draw_number`.
+- `draw_events` — en rad per match inom en omgång (lag, odds, Svenska folket, resultat `outcome`/`score_home`/`score_away` m.m.). Unika constraints: `(draw_id, event_number)` och `(draw_id, match_id)` (partiellt, WHERE match_id IS NOT NULL). Samma match kan förekomma i flera omgångar men aldrig två gånger i samma omgång.
 
-`migrera_db()` körs automatiskt vid appstart och lägger till constraints om de saknas (idempotent).
+`migrera_db()` körs automatiskt vid appstart och lägger till kolumner (`NYA_KOLUMNER`) och constraints om de saknas (idempotent). Nya kolumner i modellerna måste även läggas till i `NYA_KOLUMNER`.
+
+**Tidsstämplar:** `odds_fetched_at` (i båda tabellerna) = när odds/Svenska folket hämtades, sätts *bara* av `ingest_service`. `result_fetched_at` = när resultatet hämtades. `updated_at` uppdateras automatiskt (`onupdate`) vid *varje* ändring och duger därför inte som oddstid.
 
 ## Schemaläggning
 - Jobb 5 min före spelstopp per omgång
 - Jobb vid spelstopp per omgång
 - Daglig omsökning kl. 08:00 efter nya omgångar
+- Resultathämtning varje timme (och direkt vid start) för omgångar efter spelstopp som saknar resultat. Resultat-API: `https://api.spela.svenskaspel.se/draw/1/{produkt}/draws/{nr}/result` (404 tills resultatet är publicerat)
 
 ## Körinstruktioner
 

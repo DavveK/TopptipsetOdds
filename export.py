@@ -50,8 +50,9 @@ def _sorterade_tabeller(draws: pd.DataFrame, draw_events: pd.DataFrame) -> dict[
     # draw_events i samma ordning som matcher
     draw_events = draw_events.set_index("id").loc[matcher["id"]].reset_index()
 
-    # Omgångsfälten först, interna id-kolumner bort
+    # Omgångsfälten först, interna id-kolumner bort och updated_at sist
     matcher = matcher.drop(columns=["id", "draw_id"]).reset_index(drop=True)
+    matcher = matcher[[k for k in matcher.columns if k != "updated_at"] + ["updated_at"]]
 
     return {"matcher": matcher, "draws": draws, "draw_events": draw_events}
 

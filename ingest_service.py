@@ -43,6 +43,7 @@ def _spara_omgang(session: Session, omgang: dict) -> Draw:
     draw.reg_open_time = datetime.fromisoformat(omgang["regOpenTime"]).astimezone(timezone.utc)
     draw.reg_close_time = datetime.fromisoformat(omgang["regCloseTime"]).astimezone(timezone.utc)
     draw.current_net_sale = omgang.get("currentNetSale")
+    draw.odds_fetched_at = datetime.now(tz=timezone.utc)
 
     return draw
 
@@ -110,6 +111,8 @@ def _spara_matchhandelse(session: Session, draw: Draw, handelse: dict) -> None:
             event.svenska_folket_two = int(svenska_folket.get("two", 0))
         except (ValueError, TypeError):
             pass
+
+    event.odds_fetched_at = datetime.now(tz=timezone.utc)
 
 
 def kör_insamling() -> None:

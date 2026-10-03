@@ -22,9 +22,37 @@ def init_db() -> None:
     Base.metadata.create_all(bind=engine)
 
 
+# Kolumner som lagts till efter att tabellerna skapades:
+# (tabell, kolumn, typ, kolumn att kopiera startvärde från eller None)
+NYA_KOLUMNER = [
+    # updated_at har hittills bara ändrats av oddsinsamlingen och är därför oddstiden
+    ("draws", "odds_fetched_at", "TIMESTAMP WITH TIME ZONE", "updated_at"),
+    ("draw_events", "odds_fetched_at", "TIMESTAMP WITH TIME ZONE", "updated_at"),
+    ("draws", "winners", "INTEGER", None),
+    ("draws", "payout", "NUMERIC(12, 2)", None),
+    ("draws", "result_fetched_at", "TIMESTAMP WITH TIME ZONE", None),
+    ("draw_events", "outcome", "VARCHAR(8)", None),
+    ("draw_events", "score_home", "INTEGER", None),
+    ("draw_events", "score_away", "INTEGER", None),
+]
+
+
 def migrera_db() -> None:
-    """Lägger till saknade constraints utan att förstöra befintlig data."""
+    """Lägger till saknade kolumner och constraints utan att förstöra befintlig data."""
     with engine.connect() as conn:
+        # Lägg till nya kolumner om de saknas. Startvärdet kopieras bara
+        # när kolumnen skapas, så att befintliga värden aldrig skrivs över.
+        for tabell, kolumn, typ, startvärde_från in NYA_KOLUMNER:
+            finns = conn.execute(text(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_name = :tabell AND column_name = :kolumn"
+            ), {"tabell": tabell, "kolumn": kolumn}).scalar()
+            if finns:
+                continue
+            conn.execute(text(f"ALTER TABLE {tabell} ADD COLUMN {kolumn} {typ}"))
+            if startvärde_från:
+                conn.execute(text(f"UPDATE {tabell} SET {kolumn} = {startvärde_från}"))
+
         # Lägg till uq_draw_event om den saknas
         finns = conn.execute(text(
             "SELECT 1 FROM pg_constraint WHERE conname = 'uq_draw_event'"
