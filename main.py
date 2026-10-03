@@ -7,9 +7,11 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.date import DateTrigger
 
 from database import init_db, migrera_db
+from export import exportera
 from fetch_service import hamta_omgangar
 from ingest_service import kör_insamling
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 # Konfigurera loggning - till terminalen och till logs/app.log
 # (roteras vid 5 MB, de 10 senaste filerna sparas)
@@ -29,6 +31,19 @@ logging.basicConfig(
     ],
 )
 logger = logging.getLogger(__name__)
+
+# Mapp dit insamlad data exporteras efter varje insamling
+EXPORTMAPP = Path("data")
+
+
+def insamling_med_export() -> None:
+    """Kör insamlingen och exporterar sedan databasen till CSV och Excel."""
+    kör_insamling()
+    try:
+        exportera(EXPORTMAPP)
+    except Exception as fel:
+        # En misslyckad export får inte stoppa schemaläggningen
+        logger.error("Fel vid export till fil: %s", fel)
 
 
 def schemalägg_omgångar(scheduler: BlockingScheduler) -> None:
@@ -64,7 +79,7 @@ def schemalägg_omgångar(scheduler: BlockingScheduler) -> None:
                 draw_number,
                 spelstopp.isoformat(),
             )
-            kör_insamling()
+            insamling_med_export()
             continue
 
         jobb_id = f"insamling_omgang_{draw_number}"
@@ -79,7 +94,7 @@ def schemalägg_omgångar(scheduler: BlockingScheduler) -> None:
         fem_min_fore = spelstopp - timedelta(minutes=5)
         if fem_min_fore > nu:
             scheduler.add_job(
-                func=kör_insamling,
+                func=insamling_med_export,
                 trigger=DateTrigger(run_date=fem_min_fore),
                 id=jobb_id_fore,
                 name=f"Insamling omgång #{draw_number} 5 min före spelstopp",
@@ -90,7 +105,7 @@ def schemalägg_omgångar(scheduler: BlockingScheduler) -> None:
         en_min_fore = spelstopp - timedelta(minutes=1)
         if en_min_fore > nu:
             scheduler.add_job(
-                func=kör_insamling,
+                func=insamling_med_export,
                 trigger=DateTrigger(run_date=en_min_fore),
                 id=jobb_id,
                 name=f"Insamling omgång #{draw_number} 1 min före spelstopp",

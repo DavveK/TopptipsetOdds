@@ -22,6 +22,8 @@ services:
     volumes:
       # Loggfilerna sparas på värddatorn i ./logs och överlever omstarter
       - ./logs:/app/logs
+      # Exporterad data (CSV och Excel) sparas på värddatorn i ./data
+      - ./data:/app/data
 
 volumes:
   postgres_data:
