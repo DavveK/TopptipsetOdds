@@ -82,6 +82,7 @@ python test.py
 ## Analysverktyg (`analys/`)
 - Data läses från `data/matcher.csv` och `data/draws.csv` (exporten), inte från databasen.
 - `rader.py`: per tecken `sannolikhet` (1/odds normaliserat till 100 %), `folket`, `värde = sannolikhet - folket`, `poäng = df.eval(formel)`, standard `sannolikhet + VIKT * värde`. System = de N högst rankade tecknen, med `minst_ett_per_match` först bästa tecknet per match. Beräkningen är vektoriserad över alla omgångar (`_markera_valda`) – en loop per omgång var för långsam på Pi:n.
+- `systemsannolikhet` = systemets chans till 8 rätt enligt oddsen (produkten över matcherna av de valda tecknens summerade sannolikhet, 0–1). Med `min_systemsannolikhet` i `backtesta`/`jämför`/`jämför_vikter` hoppas omgångar under gränsen över (`spelad = False`, ingen kostnad/vinst). Det gäller hela systemet, inte enskilda rader.
 - Utdelning = `draws.payout` (per 1-kronorsrad, 8 rätt). Topptipset har bara vinstgruppen 8 rätt.
 
 ## Kända fallgropar

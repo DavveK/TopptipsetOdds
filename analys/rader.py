@@ -113,13 +113,20 @@ def backtesta(
     formel: str = STANDARDFORMEL,
     minst_ett_per_match: bool = True,
     radpris: float = 1.0,
+    min_systemsannolikhet: float = 0.0,
 ) -> pd.DataFrame:
     """
     Bygger ett system per omgång och kontrollerar om det hade gett 8 rätt.
     Returnerar en rad per omgång med system, antal rader, kostnad, rätt och utdelning.
     Bara omgångar där alla matcher har resultat tas med.
+
+    systemsannolikhet = sannolikheten (0-1) att systemet ger 8 rätt enligt oddsen, dvs.
+    produkten över matcherna av summan av de valda tecknens sannolikheter.
+    Omgångar där den är lägre än min_systemsannolikhet spelas inte (spelad = False):
+    ingen kostnad och ingen utdelning.
     """
-    kolumner = ["omgång", "produkt", "system", "rader", "kostnad", "rätt", "8_rätt", "utdelning", "netto"]
+    kolumner = ["omgång", "produkt", "system", "rader", "systemsannolikhet", "spelad",
+                "kostnad", "rätt", "8_rätt", "utdelning", "netto"]
 
     tabell = tecken_tabell(matcher, formel)
     komplett = tabell.groupby("draw_number")["resultat_finns"].transform("all")
@@ -128,14 +135,22 @@ def backtesta(
         return pd.DataFrame(columns=kolumner)
 
     valda = tabell[_markera_valda(tabell, antal_tecken, minst_ett_per_match)]
+    per_match = valda.groupby(["draw_number", "event_number"])
 
     # Antal rader = produkten av antal valda tecken per match (0 om en match saknar tecken)
     tecken_per_match = (
-        valda.groupby(["draw_number", "event_number"]).size()
+        per_match.size()
         .unstack(fill_value=0)
         .reindex(columns=range(1, 9), fill_value=0)
     )
     antal_rader = tecken_per_match.prod(axis=1)
+    # Systemets sannolikhet = produkten av de valda tecknens summerade sannolikhet per match
+    systemsannolikhet = (
+        per_match["sannolikhet"].sum().div(100)
+        .unstack(fill_value=0)
+        .reindex(columns=range(1, 9), fill_value=0)
+        .prod(axis=1)
+    )
     antal_rätt = valda.groupby("draw_number")["rätt"].sum()  # matcher där rätt tecken är med
 
     omgångsdata = omgångar.set_index("draw_number")
@@ -144,10 +159,12 @@ def backtesta(
         "produkt": omgångsdata["product_name"].reindex(antal_rader.index).values,
         "system": _systemtexter(valda).reindex(antal_rader.index).values,
         "rader": antal_rader.values,
-        "kostnad": antal_rader.values * radpris,
+        "systemsannolikhet": systemsannolikhet.reindex(antal_rader.index).values,
         "rätt": antal_rätt.reindex(antal_rader.index, fill_value=0).astype(int).values,
     })
-    resultat["8_rätt"] = resultat["rätt"] == 8
+    resultat["spelad"] = resultat["systemsannolikhet"] >= min_systemsannolikhet
+    resultat["kostnad"] = resultat["rader"] * radpris * resultat["spelad"]
+    resultat["8_rätt"] = (resultat["rätt"] == 8) & resultat["spelad"]
     utdelning = omgångsdata["payout"].reindex(resultat["omgång"]).fillna(0).values * radpris
     resultat["utdelning"] = utdelning * resultat["8_rätt"]
     resultat["netto"] = resultat["utdelning"] - resultat["kostnad"]
@@ -155,11 +172,13 @@ def backtesta(
 
 
 def sammanfatta(resultat: pd.DataFrame) -> dict:
-    """Sammanfattar ett backtest: antal omgångar med 8 rätt, kostnad, utdelning och netto."""
+    """Sammanfattar ett backtest: antal (spelade) omgångar, 8 rätt, kostnad, utdelning och netto."""
+    spelade = resultat[resultat["spelad"]]
     return {
         "omgångar": len(resultat),
+        "spelade": len(spelade),
         "8_rätt": int(resultat["8_rätt"].sum()),
-        "rader_per_omgång": resultat["rader"].mean(),
+        "rader_per_omgång": spelade["rader"].mean(),
         "kostnad": resultat["kostnad"].sum(),
         "utdelning": resultat["utdelning"].sum(),
         "netto": resultat["netto"].sum(),
@@ -177,6 +196,7 @@ def jämför_vikter(
     vikter: list[float],
     antal_tecken_lista: list[int],
     minst_ett_per_match: bool = True,
+    min_systemsannolikhet: float = 0.0,
 ) -> pd.DataFrame:
     """
     Kör backtesta för alla kombinationer av vikt och antal tecken.
@@ -186,7 +206,8 @@ def jämför_vikter(
         {
             "vikt": vikt,
             "antal_tecken": n,
-            **sammanfatta(backtesta(matcher, omgångar, n, viktad_formel(vikt), minst_ett_per_match)),
+            **sammanfatta(backtesta(matcher, omgångar, n, viktad_formel(vikt), minst_ett_per_match,
+                                    min_systemsannolikhet=min_systemsannolikhet)),
         }
         for vikt in vikter
         for n in antal_tecken_lista
@@ -199,9 +220,11 @@ def jämför(
     antal_tecken_lista: list[int],
     formel: str = STANDARDFORMEL,
     minst_ett_per_match: bool = True,
+    min_systemsannolikhet: float = 0.0,
 ) -> pd.DataFrame:
     """Kör backtesta för flera antal tecken och ställer sammanfattningarna bredvid varandra."""
     return pd.DataFrame([
-        {"antal_tecken": n, **sammanfatta(backtesta(matcher, omgångar, n, formel, minst_ett_per_match))}
+        {"antal_tecken": n, **sammanfatta(backtesta(matcher, omgångar, n, formel, minst_ett_per_match,
+                                                   min_systemsannolikhet=min_systemsannolikhet))}
         for n in antal_tecken_lista
     ]).set_index("antal_tecken")

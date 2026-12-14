@@ -100,3 +100,28 @@ def test_jämför_vikter_ger_alla_kombinationer():
     assert len(test) == 4
     assert test.loc[(0, 8), "8_rätt"] == 0
     assert test.loc[(1, 8), "8_rätt"] == 1
+
+
+
+def test_systemsannolikhet():
+    # 9 tecken: 1X på match 1 (50 + 25 = 75 %), ettan (50 %) på övriga sju matcher
+    matcher = _omgång(1, ["X"] + ["1"] * 7)
+    resultat = backtesta(matcher, OMGÅNGAR, antal_tecken=9)
+    assert resultat.loc[0, "systemsannolikhet"] == pytest.approx(0.75 * 0.5 ** 7)
+
+
+def test_min_systemsannolikhet_hoppar_över_omgångar():
+    # Omgång 1: 1X på match 1 -> 0.75 * 0.5^7 ≈ 0.0059. Omgång 2: samma system
+    matcher = pd.concat([_omgång(1, ["X"] + ["1"] * 7), _omgång(2, ["1"] * 8)])
+    resultat = backtesta(matcher, OMGÅNGAR, antal_tecken=9, min_systemsannolikhet=0.01).set_index("omgång")
+
+    assert not resultat.loc[1, "spelad"]
+    assert not resultat.loc[1, "8_rätt"]  # rätt system, men omgången spelades inte
+    assert resultat.loc[1, "kostnad"] == 0
+    assert resultat.loc[1, "netto"] == 0
+
+    s = sammanfatta(resultat)
+    assert (s["omgångar"], s["spelade"], s["8_rätt"]) == (2, 0, 0)
+
+    resultat = backtesta(matcher, OMGÅNGAR, antal_tecken=9, min_systemsannolikhet=0.005)
+    assert resultat["spelad"].all()
